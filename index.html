@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>からだの えいご & クイズゲーム 👦👧</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- React & ReactDOM CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <!-- Babel CDN for JSX Parsing -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    /* かわいいアニメーション */
+    @keyframes bounce-slow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-bounce-slow {
+      animation: bounce-slow 2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-slate-50">
+
+  <div id="root"></div>
+
+  <!-- React code using Babel -->
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // 全ての学習単語データの定義
+    const BODY_PARTS = {
+      head: {
+        id: 'head',
+        title: 'あたま・かお (Head & Face)',
+        color: 'bg-pink-100',
+        btnColor: 'bg-pink-400 hover:bg-pink-500',
+        pinColor: 'bg-blue-500',
+        words: [
+          { en: "head", jp: "あたま", kana: "ヘッド", x: 50, y: 14 },
+          { en: "hair", jp: "かみのけ", kana: "ヘア", x: 50, y: 3 },
+          { en: "face", jp: "かお", kana: "フェイス", x: 18, y: 35 },
+          { en: "eyebrow", jp: "まゆげ", kana: "アイブロウ", x: 26, y: 24 },
+          { en: "eye", jp: "め", kana: "アイ", x: 35, y: 34 },
+          { en: "eyelash", jp: "まつげ", kana: "アイラッシュ", x: 67, y: 28 },
+          { en: "ear", jp: "みみ", kana: "イア", x: 80, y: 38 },
+          { en: "earlobe", jp: "みみたぶ", kana: "イアラブ", x: 86, y: 52 },
+          { en: "nose", jp: "はな", kana: "ノウズ", x: 50, y: 44 },
+          { en: "mouth", jp: "くち", kana: "マウス", x: 50, y: 57 },
+          { en: "lip", jp: "くちびる", kana: "リップ", x: 30, y: 62 },
+          { en: "tooth", jp: "は", kana: "トゥース", x: 70, y: 60 },
+          { en: "cheek", jp: "ほっぺた", kana: "チーク", x: 23, y: 48 },
+          { en: "chin", jp: "あご", kana: "チン", x: 50, y: 70 },
+          { en: "neck", jp: "くび", kana: "ネック", x: 50, y: 85 }
+        ]
+      },
+      body: {
+        id: 'body',
+        title: 'からだ (Body)',
+        color: 'bg-yellow-100',
+        btnColor: 'bg-yellow-400 hover:bg-yellow-500',
+        pinColor: 'bg-blue-500',
+        words: [
+          { en: "shoulder", jp: "かた", kana: "ショルダー", x: 25, y: 20 },
+          { en: "chest", jp: "むね", kana: "チェスト", x: 50, y: 35 },
+          { en: "stomach", jp: "おなか", kana: "ストマック", x: 50, y: 55 },
+          { en: "belly button", jp: "おへそ", kana: "ベリボタン", x: 50, y: 65 },
+          { en: "back", jp: "せなか", kana: "バック", x: 75, y: 45 }
+        ]
+      },
+      arm: {
+        id: 'arm',
+        title: 'うで・て (Arm & Hand)',
+        color: 'bg-blue-100',
+        btnColor: 'bg-blue-400 hover:bg-blue-500',
+        pinColor: 'bg-blue-500',
+        words: [
+          { en: "arm", jp: "うで(全体)", kana: "アーム", x: 45, y: 30 },
+          { en: "elbow", jp: "ひじ", kana: "エルボウ", x: 72, y: 40 },
+          { en: "wrist", jp: "てくび", kana: "リスト", x: 48, y: 62 },
+          { en: "hand", jp: "て", kana: "ハンド", x: 38, y: 72 },
+          { en: "finger", jp: "ゆび", kana: "フィンガー", x: 45, y: 86 },
+          { en: "thumb", jp: "おやゆび", kana: "サム", x: 28, y: 73 },
+          { en: "nail", jp: "つめ", kana: "ネイル", x: 45, y: 92 }
+        ]
+      },
+      leg: {
+        id: 'leg',
+        title: 'あし (Leg & Foot)',
+        color: 'bg-green-100',
+        btnColor: 'bg-green-400 hover:bg-green-500',
+        pinColor: 'bg-blue-500',
+        words: [
+          // legはイラストの邪魔にならないように左上の余白 (x: 15, y: 15) に配置
+          { en: "leg", jp: "あし(全体)", kana: "レッグ", x: 15, y: 15 },
+          { en: "thigh", jp: "ふともも", kana: "サイ", x: 50, y: 24 },
+          { en: "knee", jp: "ひざ", kana: "ニー", x: 74, y: 42 },
+          { en: "calf", jp: "ふくらはぎ", kana: "カーフ", x: 60, y: 62 },
+          { en: "ankle", jp: "あしくび", kana: "アンクル", x: 48, y: 76 },
+          { en: "foot", jp: "あし(足首から下)", kana: "フット", x: 62, y: 84 },
+          { en: "toe", jp: "あしのゆび", kana: "トウ", x: 76, y: 83 }
+        ]
+      }
+    };
+
+    // ブラウザのWeb Audio APIを利用して効果音を作成する関数
+    const playSound = (type) => {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (type === 'correct') {
+          // ピキーン！ (正解音)
+          const osc1 = ctx.createOscillator();
+          const osc2 = ctx.createOscillator();
+          const gain = ctx.createGain();
+          
+          osc1.connect(gain);
+          osc2.connect(gain);
+          gain.connect(ctx.destination);
+          
+          osc1.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
+          osc1.frequency.setValueAtTime(659.25, ctx.currentTime + 0.08); // E5
+          osc1.frequency.setValueAtTime(1046.50, ctx.currentTime + 0.16); // C6
+          
+          osc2.frequency.setValueAtTime(523.25 * 1.005, ctx.currentTime);
+          osc2.frequency.setValueAtTime(659.25 * 1.005, ctx.currentTime + 0.08);
+          osc2.frequency.setValueAtTime(1046.50 * 1.005, ctx.currentTime + 0.16);
+          
+          gain.gain.setValueAtTime(0.12, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.45);
+          
+          osc1.start();
+          osc2.start();
+          osc1.stop(ctx.currentTime + 0.5);
+          osc2.stop(ctx.currentTime + 0.5);
+        } else if (type === 'wrong') {
+          // ブブー！ (不正解音)
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(130.81, ctx.currentTime); // C3
+          osc.frequency.setValueAtTime(123.47, ctx.currentTime + 0.12); // B2
+          
+          gain.gain.setValueAtTime(0.15, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.35);
+          
+          osc.start();
+          osc.stop(ctx.currentTime + 0.4);
+        } else if (type === 'clear') {
+          // ファンファーレ！ (ゲームクリア)
+          const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51]; // C5, E5, G5, C6, E6
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.08);
+            
+            gain.gain.setValueAtTime(0.1, ctx.currentTime + idx * 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + idx * 0.08 + 0.3);
+            
+            osc.start(ctx.currentTime + idx * 0.08);
+            osc.stop(ctx.currentTime + idx * 0.08 + 0.35);
+          });
+        }
+      } catch (e) {
+        console.log('Audio Context is blocked or not supported yet');
+      }
+    };
+
+    // === イラスト用SVGコンポーネント ===
+    const HeadIllustration = () => (
+      <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-xl select-none pointer-events-none">
+        <rect x="40" y="70" width="20" height="30" fill="#ffdfc4" rx="5" />
+        <circle cx="50" cy="45" r="35" fill="#ffe0bd" />
+        <path d="M 15 45 C 15 10, 85 10, 85 45 C 90 20, 10 20, 15 45 Z" fill="#8b5a2b" />
+        <path d="M 20 20 Q 50 5 80 20" fill="none" stroke="#6b4226" strokeWidth="2" strokeLinecap="round" />
+        <path d="M 28 34 Q 35 31 42 34" fill="none" stroke="#6b4226" strokeWidth="2" strokeLinecap="round" />
+        <path d="M 58 34 Q 65 31 72 34" fill="none" stroke="#6b4226" strokeWidth="2" strokeLinecap="round" />
+        <circle cx="35" cy="40" r="4" fill="#333" />
+        <path d="M 31 38 L 29 36 M 35 36 L 35 34 M 39 38 L 41 36" stroke="#333" strokeWidth="1.5" strokeLinecap="round" />
+        <circle cx="65" cy="40" r="4" fill="#333" />
+        <path d="M 61 38 L 59 36 M 65 36 L 65 34 M 69 38 L 71 36" stroke="#333" strokeWidth="1.5" strokeLinecap="round" />
+        <circle cx="25" cy="48" r="5" fill="#ffb6c1" opacity="0.6" />
+        <circle cx="75" cy="48" r="5" fill="#ffb6c1" opacity="0.6" />
+        <path d="M 50 45 L 48 50 L 52 50 Z" fill="#d4a373" />
+        <path d="M 40 55 Q 50 65 60 55" fill="none" stroke="#ff7f50" strokeWidth="3" strokeLinecap="round" />
+        <path d="M 15 40 C 10 40, 10 50, 15 50" fill="#ffe0bd" stroke="#e0c09d" strokeWidth="1" />
+        <path d="M 85 40 C 90 40, 90 50, 85 50" fill="#ffe0bd" stroke="#e0c09d" strokeWidth="1" />
+      </svg>
+    );
+
+    const BodyIllustration = () => (
+      <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-xl select-none pointer-events-none">
+        <rect x="42" y="5" width="16" height="15" fill="#ffdfc4" />
+        <path d="M 25 20 L 75 20 C 85 20, 85 35, 75 35 L 70 30 L 70 80 C 70 85, 30 85, 30 80 L 30 30 L 25 35 C 15 35, 15 20, 25 20 Z" fill="#ff5e7e" />
+        <path d="M 42 20 Q 50 25 58 20" fill="none" stroke="#e03a5c" strokeWidth="3" strokeLinecap="round" />
+        <circle cx="50" cy="65" r="2" fill="#ffe0bd" />
+        <rect x="18" y="30" width="10" height="20" fill="#ffdfc4" rx="5" transform="rotate(15 23 40)" />
+        <rect x="72" y="30" width="10" height="20" fill="#ffdfc4" rx="5" transform="rotate(-15 77 40)" />
+        <path d="M 30 80 L 70 80 L 75 95 L 25 95 Z" fill="#219ebc" />
+        
+        {}
+        {/* 背中（うしろがわ）を示す回り込みの矢印とガイドテキストを追加 */}
+        <g>
+          {/* お腹付近から右側（背中方向）へと回り込むかわいい点線の矢印 */}
+          <path d="M 52 45 Q 67 40 73 45" fill="none" stroke="#e03a5c" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="3 2" />
+          <path d="M 69 41 L 74 45 L 70 49" fill="none" stroke="#e03a5c" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          {/* 小学生に分かりやすい「うしろがわ」という文字表示 - 文字を黒色に変更して右側に移動しました */}
+          <text x="78" y="37" fill="#1e293b" fontSize="5.5" fontWeight="bold" textAnchor="middle" fontFamily="sans-serif">うしろがわ</text>
+        </g>
+      </svg>
+    );
+
+    const ArmIllustration = () => (
+      <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-xl select-none pointer-events-none">
+        {/* Sleeve (袖) */}
+        <path d="M 18 15 L 35 15 L 32 35 L 15 35 Z" fill="#ffb703" />
+        
+        {/* Upper arm & Forearm combined */}
+        <path d="M 22 22 L 65 38 L 45 72" fill="none" stroke="#ffdfc4" strokeWidth="18" strokeLinecap="round" strokeLinejoin="round" />
+        
+        {/* Elbow crease line */}
+        <path d="M 48 42 Q 54 44 50 49" fill="none" stroke="#e0c09d" strokeWidth="2" strokeLinecap="round" />
+        
+        {/* Hand */}
+        <circle cx="41" cy="74" r="11" fill="#ffdfc4" />
+        
+        {/* Thumb */}
+        <path d="M 31 71 C 25 68, 24 78, 30 77 Z" fill="#ffdfc4" />
+        
+        {/* Fingers */}
+        <rect x="38" y="82" width="4" height="10" fill="#ffdfc4" rx="2" />
+        <rect x="44" y="81" width="4" height="11" fill="#ffdfc4" rx="2" />
+        <rect x="49" y="78" width="4" height="9" fill="#ffdfc4" rx="2" />
+
+        {/* 手のつめ (1本だけ綺麗に描画) */}
+        <path d="M 44.5 88.5 L 47.5 88.5" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+    );
+
+    const LegIllustration = () => (
+      <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-xl select-none pointer-events-none">
+        {/* Thigh and calf combined - Knee bends right (forward), Ankle bends right (forward) */}
+        <path d="M 35 15 L 75 42 L 50 78" fill="none" stroke="#ffdfc4" strokeWidth="18" strokeLinecap="round" strokeLinejoin="round" />
+        
+        {/* Knee crease line */}
+        <path d="M 58 46 Q 54 42 60 38" fill="none" stroke="#e0c09d" strokeWidth="2" strokeLinecap="round" />
+        
+        {/* Bare foot (裸足 - 正しい右向き。かかとが左、つま先が右向き) */}
+        <path d="M 50 72 Q 44 84 52 86 L 74 86 C 78 86, 78 78, 74 78 L 54 74 Z" fill="#ffdfc4" />
+        
+        {/* Toes (足のゆび - 右向き) */}
+        <circle cx="76" cy="81.5" r="4.5" fill="#ffdfc4" /> {/* Big toe */}
+        <circle cx="73" cy="83.5" r="3.5" fill="#ffdfc4" />
+        <circle cx="69" cy="84.5" r="3" fill="#ffdfc4" />
+        
+        {/* Toenail detail (つめは親指に1つだけ綺麗に描画) */}
+        <path d="M 74.5 79.5 Q 76 80 75.5 81" stroke="#ffffff" strokeWidth="1.2" strokeLinecap="round" fill="none" />
+      </svg>
+    );
+
+    function App() {
+      const [appMode, setAppMode] = useState('study'); // 'study' or 'game'
+      const [activeTab, setActiveTab] = useState('head');
+      const [selectedWord, setSelectedWord] = useState(null);
+
+      // --- ゲーム関連の状態管理 ---
+      const [gameStage, setGameStage] = useState('menu'); // 'menu', 'playing', 'result'
+      const [gameScope, setGameScope] = useState('all'); // 'all', 'head', 'body', 'arm', 'leg'
+      const [questions, setQuestions] = useState([]);
+      const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
+      const [score, setScore] = useState(0);
+      const [lives, setLives] = useState(3);
+      const [quizTimer, setQuizTimer] = useState(15);
+      const [feedback, setFeedback] = useState({ show: false, status: '', text: '' });
+      const [incorrectTaps, setIncorrectTaps] = useState([]); // 間違えたピンの一時ハイライト用
+      
+      const timerRef = useRef(null);
+      const currentData = BODY_PARTS[activeTab];
+
+      // タブ・モード切り替え時のリセット
+      const handleTabChange = (tabId) => {
+        setActiveTab(tabId);
+        setSelectedWord(null);
+      };
+
+      const handleModeChange = (mode) => {
+        setAppMode(mode);
+        setSelectedWord(null);
+        if (mode === 'game') {
+          setGameStage('menu');
+        } else {
+          clearInterval(timerRef.current);
+        }
+      };
+
+      // 音声読み上げ
+      const speakEnglish = (word, callback) => {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(word);
+          utterance.lang = 'en-US';
+          utterance.rate = 0.8;
+          if (callback) {
+            utterance.onend = callback;
+          }
+          window.speechSynthesis.speak(utterance);
+        } else if (callback) {
+          callback();
+        }
+      };
+
+      const startGame = (scope) => {
+        setGameScope(scope);
+        
+        let list = [];
+        if (scope === 'all') {
+          Object.values(BODY_PARTS).forEach(part => {
+            part.words.forEach(w => list.push({ ...w, tabId: part.id }));
+          });
+        } else {
+          BODY_PARTS[scope].words.forEach(w => list.push({ ...w, tabId: scope }));
+        }
+
+        const shuffled = [...list].sort(() => Math.random() - 0.5).slice(0, 10);
+        
+        setQuestions(shuffled);
+        setCurrentQuestionIdx(0);
+        setScore(0);
+        setLives(3);
+        setIncorrectTaps([]);
+        setGameStage('playing');
+        triggerQuestion(shuffled[0]);
+      };
+
+      const triggerQuestion = (question) => {
+        if (!question) return;
+        setActiveTab(question.tabId);
+        setQuizTimer(15);
+        setFeedback({ show: false, status: '', text: '' });
+        setIncorrectTaps([]);
+        
+        setTimeout(() => {
+          speakEnglish(question.en);
+        }, 300);
+
+        clearInterval(timerRef.current);
+        timerRef.current = setInterval(() => {
+          setQuizTimer((prev) => {
+            if (prev <= 1) {
+              clearInterval(timerRef.current);
+              handleTimeout(question);
+              return 0;
+            }
+            return prev - 1;
+          });
+        }, 1000);
+      };
+
+      const handleTimeout = (question) => {
+        playSound('wrong');
+        setLives(prev => {
+          const nextLives = prev - 1;
+          if (nextLives <= 0) {
+            endGame(false);
+          } else {
+            setFeedback({
+              show: true,
+              status: 'timeout',
+              text: `じかん切れ！「${question.en}」は「${question.jp}」だよ。`
+            });
+          }
+          return nextLives;
+        });
+      };
+
+      const handlePinTapInGame = (word) => {
+        if (feedback.show) return;
+        
+        const currentQuestion = questions[currentQuestionIdx];
+        if (word.en === currentQuestion.en) {
+          clearInterval(timerRef.current);
+          playSound('correct');
+          
+          const pointsGained = 10 + Math.floor(quizTimer * 1.5);
+          setScore(prev => prev + pointsGained);
+          
+          setFeedback({
+            show: true,
+            status: 'correct',
+            text: `せいかい！ ✨ +${pointsGained}点`
+          });
+        } else {
+          playSound('wrong');
+          if (!incorrectTaps.includes(word.en)) {
+            setIncorrectTaps(prev => [...prev, word.en]);
+          }
+
+          setLives(prev => {
+            const nextLives = prev - 1;
+            if (nextLives <= 0) {
+              clearInterval(timerRef.current);
+              endGame(false);
+            } else {
+              setFeedback({
+                show: true,
+                status: 'wrong',
+                text: `ざんねん！「${word.en}」は「${word.jp}」だよ。`
+              });
+            }
+            return nextLives;
+          });
+        }
+      };
+
+      const handleNextQuestion = () => {
+        if (lives <= 0) {
+          endGame(true);
+          return;
+        }
+
+        const nextIdx = currentQuestionIdx + 1;
+        if (nextIdx >= questions.length) {
+          endGame(true);
+        } else {
+          setCurrentQuestionIdx(nextIdx);
+          triggerQuestion(questions[nextIdx]);
+        }
+      };
+
+      const endGame = (isCleared) => {
+        clearInterval(timerRef.current);
+        setGameStage('result');
+        if (isCleared && score > 0) {
+          playSound('clear');
+        }
+      };
+
+      useEffect(() => {
+        return () => clearInterval(timerRef.current);
+      }, []);
+
+      const renderIllustration = () => {
+        switch (activeTab) {
+          case 'head': return <HeadIllustration />;
+          case 'body': return <BodyIllustration />;
+          case 'arm': return <ArmIllustration />;
+          case 'leg': return <LegIllustration />;
+          default: return null;
+        }
+      };
+
+      return (
+        <div className={`min-h-screen ${currentData.color} transition-colors duration-500 font-sans text-slate-800 flex flex-col items-center p-4 sm:p-8 select-none`}>
+          
+          {/* HEADER SECTION */}
+          <div className="w-full max-w-2xl bg-white/80 backdrop-blur-sm p-4 sm:p-6 rounded-3xl shadow-sm border-2 border-white mb-6 flex flex-col items-center">
+            <h1 className="text-3xl sm:text-4xl font-extrabold text-indigo-600 mb-1 tracking-wide drop-shadow-sm flex items-center gap-2">
+              <span>からだの えいご</span>
+              <span className="text-2xl animate-bounce-slow">👦👧</span>
+            </h1>
+            
+            {/* Mode Swapper: Study vs Game */}
+            <div className="flex bg-slate-200/60 p-1.5 rounded-full mt-4 w-full max-w-sm">
+              <button
+                onClick={() => handleModeChange('study')}
+                className={`flex-1 py-2.5 rounded-full font-black text-sm sm:text-base transition-all ${
+                  appMode === 'study'
+                    ? 'bg-indigo-600 text-white shadow'
+                    : 'text-slate-600 hover:text-indigo-600'
+                }`}
+              >
+                📖 お勉強モード
+              </button>
+              <button
+                onClick={() => handleModeChange('game')}
+                className={`flex-1 py-2.5 rounded-full font-black text-sm sm:text-base transition-all ${
+                  appMode === 'game'
+                    ? 'bg-rose-500 text-white shadow'
+                    : 'text-slate-600 hover:text-rose-500'
+                }`}
+              >
+                🎮 クイズゲーム
+              </button>
+            </div>
+          </div>
+
+          {/* MAIN CONTAINER */}
+          <div className="w-full max-w-3xl flex-1 flex flex-col items-center justify-center">
+
+            {/* --- 1. STUDY MODE VIEW --- */}
+            {appMode === 'study' && (
+              <div className="w-full flex flex-col items-center">
+                {/* Category Selection Tabs */}
+                <div className="flex flex-wrap justify-center gap-2 sm:gap-3 mb-6">
+                  {Object.values(BODY_PARTS).map((part) => (
+                    <button
+                      key={part.id}
+                      onClick={() => handleTabChange(part.id)}
+                      className={`px-4 sm:px-6 py-2 rounded-full font-extrabold text-sm sm:text-base transition-all transform border-4 ${
+                        activeTab === part.id 
+                          ? `${part.btnColor} text-white border-white scale-110 shadow-lg` 
+                          : 'bg-white text-slate-500 border-transparent hover:bg-slate-50 hover:scale-105 shadow'
+                      }`}
+                    >
+                      {part.title.split(' ')[0]}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Main Interactive Stage */}
+                <div className="relative w-full aspect-square max-w-[380px] sm:max-w-[400px] bg-white/40 rounded-full shadow-[0_0_50px_rgba(255,255,255,0.5)] border-8 border-white p-4 mb-6">
+                  {/* Category Title */}
+                  <div className="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-white px-5 py-1.5 rounded-full shadow-md font-black text-xs sm:text-sm text-indigo-700 border-2 border-indigo-200 z-10">
+                    {currentData.title}
+                  </div>
+
+                  {/* Character Artwork */}
+                  <div className="w-full h-full relative z-0">
+                    {renderIllustration()}
+                  </div>
+
+                  {/* Star Pins & Popups */}
+                  {currentData.words.map((word, idx) => {
+                    const isOpen = selectedWord === word.en;
+                    return (
+                      <div
+                        key={idx}
+                        className="absolute z-10 transform -translate-x-1/2 -translate-y-1/2"
+                        style={{ left: `${word.x}%`, top: `${word.y}%` }}
+                      >
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedWord(word.en);
+                            speakEnglish(word.en);
+                          }}
+                          className={`text-3xl sm:text-4xl font-extrabold transition-all duration-300 focus:outline-none select-none ${
+                            isOpen ? 'text-blue-600 scale-125 z-30' : 'text-sky-400 hover:text-blue-500 hover:scale-115'
+                          }`}
+                          style={{
+                            textShadow: isOpen 
+                              ? '0 0 10px rgba(37,99,235,1), 0 0 4px #ffffff, 0 0 4px #ffffff, 0 0 4px #ffffff'
+                              : '0 0 4px #ffffff, 0 0 4px #ffffff, 0 0 4px #ffffff, 0 2px 4px rgba(0,0,0,0.15)'
+                          }}
+                        >
+                          ☆
+                        </button>
+
+                        {/* Speech Popup */}
+                        {isOpen && (
+                          <div 
+                            className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-3 z-40 bg-white rounded-3xl p-4 shadow-2xl border-4 border-indigo-400 flex flex-col items-center min-w-[170px]"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="text-2xl sm:text-3xl font-black text-indigo-600 tracking-wide">{word.en}</span>
+                              <button 
+                                onClick={(e) => speakEnglish(word.en, e)}
+                                className="w-8 h-8 rounded-full bg-indigo-100 hover:bg-indigo-200 flex items-center justify-center text-lg shadow-sm transition-transform active:scale-95"
+                              >
+                                🔊
+                              </button>
+                            </div>
+                            <span className="bg-amber-100 text-amber-800 text-xs sm:text-sm font-extrabold px-3 py-0.5 rounded-full mb-1">{word.kana}</span>
+                            <span className="text-slate-700 text-base sm:text-lg font-black mt-1">{word.jp}</span>
+                            <button
+                              onClick={() => setSelectedWord(null)}
+                              className="absolute -top-3 -right-3 w-7 h-7 bg-red-400 hover:bg-red-500 text-white rounded-full flex items-center justify-center font-bold text-sm shadow-md border-2 border-white"
+                            >
+                              ✕
+                            </button>
+                            <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-[10px] border-l-transparent border-r-[10px] border-r-transparent border-t-[12px] border-t-indigo-400"></div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Bottom Owl Dialogue */}
+                <div className="w-full max-w-2xl bg-white px-6 py-4 rounded-3xl shadow-md border-4 border-white flex items-center gap-4">
+                  <div className="w-14 h-14 bg-indigo-100 rounded-2xl flex items-center justify-center text-3xl border-2 border-indigo-200 shadow-inner">🦉</div>
+                  <div className="flex-1">
+                    <p className="font-extrabold text-slate-700 leading-relaxed text-sm sm:text-base">
+                      {selectedWord ? (
+                        <>
+                          <span className="text-indigo-600 text-lg">「{selectedWord}」</span>
+                          は、日本語で<span className="text-red-500">「{currentData.words.find(w => w.en === selectedWord)?.jp}」</span>だよ！
+                          もういっかい聞くときは 🔊 ボタンをおしてね！
+                        </>
+                      ) : (
+                        "しりたい ばしょの 青い「☆」を ポチッとおしてみてね！えいごを しゃべるよ！"
+                      )}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* --- 2. GAME MODE VIEW --- */}
+            {appMode === 'game' && (
+              <div className="w-full flex flex-col items-center">
+                
+                {/* 2-A. GAME MENU */}
+                {gameStage === 'menu' && (
+                  <div className="w-full max-w-md bg-white p-6 sm:p-8 rounded-3xl shadow-xl border-4 border-rose-100 flex flex-col items-center text-center">
+                    <span className="text-5xl mb-3">🎯</span>
+                    <h2 className="text-2xl font-black text-rose-500 mb-2">からだのえいごクイズ！</h2>
+                    <p className="text-slate-600 font-bold text-sm mb-6">
+                      フクロウ先生が言うえいごの「☆」を、じかん内になんどもタップして答えよう！
+                    </p>
+
+                    <span className="text-xs font-black text-slate-400 mb-2 tracking-wider">クイズをする ばしょをえらぼう</span>
+                    <div className="grid grid-cols-2 gap-3 w-full mb-6">
+                      <button onClick={() => startGame('all')} className="bg-slate-100 hover:bg-indigo-50 border-2 border-indigo-200 text-indigo-700 font-black py-3 rounded-2xl text-sm transition-all hover:scale-105 shadow-sm">
+                        🗺️ ぜんぶから
+                      </button>
+                      <button onClick={() => startGame('head')} className="bg-slate-100 hover:bg-pink-50 border-2 border-pink-200 text-pink-700 font-black py-3 rounded-2xl text-sm transition-all hover:scale-105 shadow-sm">
+                        👦 あたま・かお
+                      </button>
+                      <button onClick={() => startGame('body')} className="bg-slate-100 hover:bg-yellow-50 border-2 border-yellow-200 text-yellow-700 font-black py-3 rounded-2xl text-sm transition-all hover:scale-105 shadow-sm">
+                        👕 からだ
+                      </button>
+                      <button onClick={() => startGame('arm')} className="bg-slate-100 hover:bg-blue-50 border-2 border-blue-200 text-blue-700 font-black py-3 rounded-2xl text-sm transition-all hover:scale-105 shadow-sm">
+                        🖐️ うで・て
+                      </button>
+                      <button onClick={() => startGame('leg')} className="bg-slate-100 hover:bg-green-50 border-2 border-green-200 text-green-700 font-black py-3 rounded-2xl text-sm transition-all hover:scale-105 shadow-sm col-span-2">
+                        🦵 あし
+                      </button>
+                    </div>
+
+                    <div className="bg-rose-50 p-4 rounded-2xl border-2 border-rose-100 w-full flex items-center gap-3">
+                      <span className="text-2xl">🦉</span>
+                      <p className="text-left text-xs text-rose-800 font-bold leading-relaxed">
+                        リスニング力（きく力）がためされるよ！おとをよーくきいて、ただしい場所をタップしてね！
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* 2-B. PLAYING GAME */}
+                {gameStage === 'playing' && questions.length > 0 && (
+                  <div className="w-full flex flex-col items-center">
+                    
+                    {/* Game HUD (Score, Lives, Timer) */}
+                    <div className="w-full max-w-md bg-white/90 backdrop-blur px-5 py-3 rounded-2xl shadow border-2 border-white mb-4 flex justify-between items-center">
+                      <div className="flex flex-col">
+                        <span className="text-xs text-slate-400 font-extrabold">問題 {currentQuestionIdx + 1}/10</span>
+                        <span className="text-lg font-black text-indigo-600">スコア: {score}</span>
+                      </div>
+                      
+                      <div className="flex gap-1 text-xl">
+                        {[...Array(3)].map((_, i) => (
+                          <span key={i} className="transition-transform duration-300">
+                            {i < lives ? "💖" : "🖤"}
+                          </span>
+                        ))}
+                      </div>
+
+                      <div className="flex flex-col items-end w-24">
+                        <span className="text-xs font-black text-rose-500 mb-1">のこり: {quizTimer}秒</span>
+                        <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                          <div 
+                            className={`h-full transition-all duration-1000 rounded-full ${quizTimer > 5 ? 'bg-emerald-400' : 'bg-rose-500 animate-pulse'}`}
+                            style={{ width: `${(quizTimer / 15) * 100}%` }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Canvas / Character with Quiz Pins */}
+                    <div className="relative w-full aspect-square max-w-[380px] sm:max-w-[400px] bg-white/40 rounded-full shadow-[0_0_50px_rgba(255,255,255,0.5)] border-8 border-white p-4 mb-4">
+                      
+                      <div className="w-full h-full relative z-0">
+                        {renderIllustration()}
+                      </div>
+
+                      {/* Interactive Active Pins */}
+                      {BODY_PARTS[activeTab].words.map((word, idx) => {
+                        const isWrongSelected = incorrectTaps.includes(word.en);
+                        return (
+                          <div
+                            key={idx}
+                            className="absolute z-10 transform -translate-x-1/2 -translate-y-1/2"
+                            style={{ left: `${word.x}%`, top: `${word.y}%` }}
+                          >
+                            <button
+                              onClick={() => handlePinTapInGame(word)}
+                              className={`text-3xl sm:text-4xl font-extrabold transition-all duration-300 focus:outline-none select-none ${
+                                isWrongSelected 
+                                  ? 'text-red-500 scale-110' 
+                                  : 'text-sky-400 hover:text-blue-500 active:scale-125'
+                              }`}
+                              style={{
+                                textShadow: isWrongSelected 
+                                  ? '0 0 10px rgba(239,68,68,1), 0 0 4px #ffffff, 0 0 4px #ffffff'
+                                  : '0 0 4px #ffffff, 0 0 4px #ffffff, 0 2px 4px rgba(0,0,0,0.15)'
+                              }}
+                            >
+                              ☆
+                            </button>
+                          </div>
+                        );
+                      })}
+
+                      {/* Feedback Overlay inside Canvas */}
+                      {feedback.show && (
+                        <div className="absolute inset-0 bg-white/85 rounded-full z-30 flex flex-col items-center justify-center p-6 text-center animate-fade-in">
+                          <span className={`text-6xl mb-3 ${feedback.status === 'correct' ? 'scale-125 animate-bounce' : ''}`}>
+                            {feedback.status === 'correct' ? '🎉' : '🦖'}
+                          </span>
+                          <h3 className={`text-2xl font-black mb-1 ${feedback.status === 'correct' ? 'text-emerald-500' : 'text-rose-500'}`}>
+                            {feedback.status === 'correct' ? 'せいかい！' : 'ちがうよ！'}
+                          </h3>
+                          <p className="text-slate-700 font-extrabold mb-5 text-sm sm:text-base">
+                            {feedback.text}
+                          </p>
+                          <button
+                            onClick={handleNextQuestion}
+                            className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-full shadow-lg hover:scale-105 active:scale-95 transition-all"
+                          >
+                            つぎの問題へ 👉
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Bottom Dialogue (Owl Voice Assistant) */}
+                    <div className="w-full max-w-2xl bg-white px-6 py-4 rounded-3xl shadow-md border-4 border-white flex items-center gap-4">
+                      <div className="w-14 h-14 bg-indigo-100 rounded-2xl flex items-center justify-center text-3xl border-2 border-indigo-200 shadow-inner">🦉</div>
+                      <div className="flex-1 flex items-center justify-between">
+                        <p className="font-extrabold text-slate-700 leading-relaxed text-sm sm:text-base">
+                          <span className="text-rose-500 text-lg">「{questions[currentQuestionIdx]?.en}」</span>はどこかな？
+                          <br />
+                          <span className="text-xs text-slate-400">({questions[currentQuestionIdx]?.jp} をさがそう！)</span>
+                        </p>
+                        <button 
+                          onClick={() => speakEnglish(questions[currentQuestionIdx]?.en)}
+                          className="w-11 h-11 rounded-full bg-rose-100 hover:bg-rose-200 text-rose-600 flex items-center justify-center text-xl shadow-md transition-all active:scale-95 border-2 border-white"
+                          title="もういちど聞く"
+                        >
+                          🔊
+                        </button>
+                      </div>
+                    </div>
+
+                  </div>
+                )}
+
+                {/* 2-C. RESULT SCREEN */}
+                {gameStage === 'result' && (
+                  <div className="w-full max-w-md bg-white p-6 sm:p-8 rounded-3xl shadow-xl border-4 border-amber-200 flex flex-col items-center text-center animate-bounce-in">
+                    
+                    <div className="relative mb-4">
+                      <span className="text-8xl">
+                        {score >= 200 ? '🥇' : score >= 120 ? '🥈' : '🥉'}
+                      </span>
+                      <span className="absolute -bottom-2 -right-2 text-3xl">🎉</span>
+                    </div>
+
+                    <h2 className="text-2xl font-black text-amber-500 mb-1">
+                      {score >= 200 ? 'パーフェクト！神レベル！' : score >= 120 ? 'たいへん よくできました！' : 'ナイスファイト！がんばったね！'}
+                    </h2>
+                    
+                    <div className="bg-slate-50 border-2 border-slate-100 p-4 rounded-2xl w-full my-5">
+                      <div className="flex justify-between border-b pb-2 mb-2 font-bold text-slate-500 text-sm">
+                        <span>スコア:</span>
+                        <span className="text-indigo-600 text-lg font-black">{score} 点</span>
+                      </div>
+                      <div className="flex justify-between font-bold text-slate-500 text-sm">
+                        <span>クリアしたばしょ:</span>
+                        <span className="text-slate-800 font-black">
+                          {gameScope === 'all' ? '🗺️ ぜんぶ' : BODY_PARTS[gameScope].title.split(' ')[0]}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-4 bg-amber-50 p-4 rounded-2xl border-2 border-amber-100 text-left mb-6 w-full">
+                      <span className="text-3xl">🦉</span>
+                      <p className="text-xs text-amber-900 font-bold leading-relaxed">
+                        {score >= 200 
+                          ? "すばらしい！からだの英語はばっちりマスターできているね！この調子で英語を楽しおう！"
+                          : "よくがんばったね！なんどもあそぶと、いつの間にかぜんぶおぼえちゃうよ！もういっかい挑戦だ！"
+                        }
+                      </p>
+                    </div>
+
+                    <div className="flex flex-col gap-3 w-full">
+                      <button 
+                        onClick={() => startGame(gameScope)} 
+                        className="bg-rose-500 hover:bg-rose-600 text-white font-black py-3 rounded-full text-base shadow-lg transition-transform hover:scale-105 active:scale-95"
+                      >
+                        🔄 もう一度あそぶ
+                      </button>
+                      <button 
+                        onClick={() => setGameStage('menu')} 
+                        className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-black py-3 rounded-full text-sm transition-transform hover:scale-105 active:scale-95"
+                      >
+                        🎮 ステージをえらびなおす
+                      </button>
+                      <button 
+                        onClick={() => handleModeChange('study')} 
+                        className="bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-black py-3 rounded-full text-sm transition-transform hover:scale-105 active:scale-95"
+                      >
+                        📖 お勉強モードへもどる
+                      </button>
+                    </div>
+
+                  </div>
+                )}
+
+              </div>
+            )}
+
+          </div>
+
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
